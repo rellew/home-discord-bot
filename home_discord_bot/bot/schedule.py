@@ -36,13 +36,13 @@ def parse_every(text: str) -> Recurrence:
     raise ValueError("Use daily, weekly:mon (any weekday), every:3d, or once:YYYY-MM-DD.")
 
 
-def next_due(rule: Recurrence, after: date) -> date | None:
-    """Return the next recurring date after completion, or None for a one-time chore."""
+def next_due(rule: Recurrence, due: date, today: date) -> date | None:
+    """Advance from due to the first later occurrence strictly after today."""
     if rule.kind == "once":
         return None
-    if rule.kind == "weekly" and rule.weekday is not None:
-        return after + timedelta(days=(rule.weekday - after.weekday()) % 7 or 7)
-    return after + timedelta(days=rule.days or 1)
+    step = 7 if rule.kind == "weekly" else rule.days or 1
+    intervals = max(0, (today - due).days) // step + 1
+    return due + timedelta(days=intervals * step)
 
 
 def first_due(rule: Recurrence, today: date) -> date:

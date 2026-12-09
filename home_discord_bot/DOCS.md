@@ -38,7 +38,7 @@ BOT_OPTIONS_FILE=../local_options.json BOT_DB_PATH=../dev.db ../.venv/bin/python
 ## Chores and reminders
 
 - `/chore add` accepts `daily`, `weekly:mon` through `weekly:sun`, `every:3d` (replace 3 with a positive number of days), or `once:YYYY-MM-DD`.
-- Daily and interval chores are first due today. Weekly chores are first due on the chosen weekday, including today if it matches. For overdue recurring chores, the next due date is calculated from the local date of completion.
+- Daily and interval chores are first due today. Weekly chores are first due on the chosen weekday, including today if it matches. You can complete chores early. Recurring chores advance from their scheduled due date to the first later occurrence after today, skipping any missed dates. One-time chores can be completed before or after their due date.
 - At the configured local reminder time, the bot posts due and overdue chores with a **Done** button and mentions for the assignees. If the bot starts after reminder time, it catches up that day if the digest has yet to run. Completed occurrences cannot be completed again from an old button.
 - `/chore stats` counts recorded completions over the last 7 and 30 days. Confirming `/chore remove` deletes the chore and its completion history. The app keeps its database in `/data/bot.db` across restarts.
 
