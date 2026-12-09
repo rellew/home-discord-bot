@@ -1,0 +1,4 @@
+# Lets Home Assistant add this GitHub repo as an app repository.
+name: Kile's Home Apps
+url: https://github.com/rellew/home-discord-bot
+maintainer: Kile

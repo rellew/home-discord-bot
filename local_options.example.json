@@ -1,0 +1,14 @@
+{
+  "discord_token": "PASTE_DEV_TOKEN",
+  "guild_id": "000000000000000000",
+  "home_channel_id": "000000000000000000",
+  "allowed_user_ids": ["000000000000000000"],
+  "ha_url": "http://homeassistant.local:8123",
+  "ha_token": "PASTE_HA_TOKEN",
+  "timezone": "UTC",
+  "reminder_time": "09:00",
+  "devices": [{"name": "galaxy light", "entity_id": "light.blisslights_evolve"}],
+  "people": [{"name": "Kile", "discord_user_id": "000000000000000000"}],
+  "tv_media_player": "media_player.westinghouse_roku_tv",
+  "tv_remote": "remote.westinghouse_roku_tv"
+}

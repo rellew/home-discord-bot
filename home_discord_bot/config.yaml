@@ -1,0 +1,49 @@
+name: Home Discord Bot
+version: "0.1.0"
+slug: home_discord_bot
+description: Control the house and track chores from Discord.
+url: https://github.com/rellew/home-discord-bot
+arch:
+  - amd64
+init: false            # HA base image ships s6-overlay v3 as ENTRYPOINT; it requires init: false
+startup: application
+boot: auto
+options:
+  discord_token: null
+  guild_id: null
+  home_channel_id: null
+  allowed_user_ids: []
+  ha_url: "http://homeassistant:8123"
+  ha_token: null
+  timezone: "UTC"
+  reminder_time: "09:00"
+  devices:
+    - name: "galaxy light"
+      entity_id: "light.blisslights_evolve"     # TODO: real entity ids from HA
+    - name: "plug 1"
+      entity_id: "switch.smart_plug_1"
+  people:
+    - name: "Kile"
+      discord_user_id: "000000000000000000"
+    - name: "Partner"
+      discord_user_id: "000000000000000000"
+  tv_media_player: "media_player.westinghouse_roku_tv"   # TODO
+  tv_remote: "remote.westinghouse_roku_tv"               # TODO
+schema:
+  discord_token: password
+  guild_id: str
+  home_channel_id: str
+  allowed_user_ids:
+    - str
+  ha_url: url
+  ha_token: password
+  timezone: str
+  reminder_time: match(^([01]\d|2[0-3]):[0-5]\d$)
+  devices:
+    - name: str
+      entity_id: str
+  people:
+    - name: str
+      discord_user_id: str
+  tv_media_player: str?
+  tv_remote: str?

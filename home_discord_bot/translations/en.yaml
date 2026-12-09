@@ -1,0 +1,30 @@
+configuration:
+  discord_token:
+    name: Discord bot token
+    description: Token for the NEW bot application (not NightOwl's).
+  guild_id:
+    name: Server ID
+    description: Right-click the server in Discord (Developer Mode on) and Copy Server ID.
+  home_channel_id:
+    name: Home channel ID
+    description: Channel where reminders and the daily digest are posted.
+  allowed_user_ids:
+    name: Allowed Discord user IDs
+  ha_url:
+    name: Home Assistant URL
+  ha_token:
+    name: Home Assistant long-lived access token
+    description: Profile > Security > Long-lived access tokens.
+  timezone:
+    name: Time zone (IANA, e.g. America/New_York)
+  reminder_time:
+    name: Daily chore digest time (HH:MM)
+  devices:
+    name: Devices
+    description: Friendly names mapped to Home Assistant entity IDs.
+  people:
+    name: People
+  tv_media_player:
+    name: Roku TV media_player entity
+  tv_remote:
+    name: Roku TV remote entity
