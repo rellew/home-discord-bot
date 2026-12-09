@@ -1,5 +1,5 @@
 name: Home Discord Bot
-version: "0.1.0"
+version: "0.2.0"
 slug: home_discord_bot
 description: Control the house and track chores from Discord.
 url: https://github.com/rellew/home-discord-bot
