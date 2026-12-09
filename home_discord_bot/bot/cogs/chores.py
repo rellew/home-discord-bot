@@ -152,7 +152,7 @@ class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track 
             rule = parse_every(every)
             today = self.today()
             due = first_due(rule, today)
-            next_due(rule, max(today, due))
+            next_due(rule, due, today)
         except ValueError as error:
             raise UserError(str(error)) from None
         except OverflowError:
@@ -185,11 +185,8 @@ class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track 
         due = row["next_due"]
         if due is None or (expected_due is not None and due != expected_due):
             raise UserError("This occurrence has already been completed.")
-        today = self.today()
-        if date.fromisoformat(due) > today:
-            raise UserError(f"This chore is next due on {due}.")
         try:
-            following = next_due(parse_every(row["every"]), today)
+            following = next_due(parse_every(row["every"]), date.fromisoformat(due), self.today())
         except OverflowError:
             raise UserError(
                 "The next date is outside the calendar. Remove and re-add this chore with a shorter interval."
@@ -204,7 +201,7 @@ class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track 
             message += f" Next due {following}."
         await interaction.followup.send(message, ephemeral=True)
 
-    @app_commands.command(description="Mark a due chore done")
+    @app_commands.command(description="Mark a chore done")
     @app_commands.autocomplete(chore=_active)
     async def done(self, interaction: discord.Interaction, chore: str) -> None:
         await interaction.response.defer(ephemeral=True, thinking=True)
