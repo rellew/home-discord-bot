@@ -9,7 +9,7 @@ from aiohttp import web
 
 from bot.app import HomeBot
 from bot.cogs.chores import ChoreDone
-from bot.config import Config, Device
+from bot.config import Config, Device, Person
 
 
 @pytest.fixture
@@ -32,7 +32,9 @@ async def test_setup_registers_guild_commands(config):
             "home", "on", "off", "toggle", "tv", "chore",
         }
         chores = bot.tree.get_command("chore", guild=guild)
-        assert {command.name for command in chores.commands} == {"add", "list", "done", "remove", "stats"}
+        assert {command.name for command in chores.commands} == {
+            "add", "list", "upcoming", "done", "remove", "stats",
+        }
 
 
 async def test_device_command_calls_ha_and_reports_state(config):
@@ -119,3 +121,50 @@ async def test_done_button_skips_missed_occurrences_and_rejects_reuse(config):
         interaction.followup.send.assert_awaited_with("This occurrence has already been completed.", ephemeral=True)
         assert (await bot.store.get(chore_id))["next_due"] == "2026-02-05"
         assert await bot.store.stats("2020-01-01") == {"42": 1}
+
+
+@pytest.mark.parametrize(
+    ("who", "days", "expected"),
+    [
+        (None, 14, ["**both**\n#3 **Water plants** · due 2026-12-10", "**Kile**\n#4 **Laundry** · due 2026-12-23"]),
+        (None, 1, ["**both**\n#3 **Water plants** · due 2026-12-10"]),
+        ("both", 14, ["**both**\n#3 **Water plants** · due 2026-12-10"]),
+        ("Sam", 1, ["**both**\n#3 **Water plants** · due 2026-12-10"]),
+        ("Kile", 15, [
+            "**both**\n#3 **Water plants** · due 2026-12-10",
+            "**Kile**\n#4 **Laundry** · due 2026-12-23\n#5 **Vacuum** · due 2026-12-24",
+        ]),
+    ],
+)
+async def test_upcoming_lists_chores_after_today_within_range(config, who, days, expected):
+    people = (Person("Kile", 42), Person("Sam", 43))
+    async with HomeBot(replace(config, people=people)) as bot:
+        bot.tree.sync = AsyncMock()
+        await bot.setup_hook()
+        cog = bot.get_cog("ChoresCog")
+        cog.today = lambda: date(2026, 12, 9)
+        for title, assignee, due in [
+            ("Overdue", "Kile", "2026-12-08"),
+            ("Due today", "both", "2026-12-09"),
+            ("Water plants", "both", "2026-12-10"),
+            ("Laundry", "Kile", "2026-12-23"),
+            ("Vacuum", "Kile", "2026-12-24"),
+        ]:
+            await bot.store.add(title, assignee, "daily", due)
+        interaction = SimpleNamespace(response=AsyncMock(), followup=AsyncMock())
+        await cog.upcoming.callback(cog, interaction, who, days)
+
+        assert [call.args[0] for call in interaction.followup.send.await_args_list] == expected
+        assert all(call.kwargs == {"ephemeral": True} for call in interaction.followup.send.await_args_list)
+
+
+async def test_upcoming_reports_when_nothing_is_scheduled(config):
+    async with HomeBot(config) as bot:
+        bot.tree.sync = AsyncMock()
+        await bot.setup_hook()
+        cog = bot.get_cog("ChoresCog")
+        interaction = SimpleNamespace(response=AsyncMock(), followup=AsyncMock())
+        await cog.upcoming.callback(cog, interaction)
+        interaction.followup.send.assert_awaited_once_with(
+            "No chores are coming up in the next 14 days.", ephemeral=True,
+        )
