@@ -24,6 +24,7 @@
 | `/tv power` · `/tv volume up|down|mute` · `/tv app <name>` · `/tv key <home|back|play|...>` | Roku TV via HA: `media_player.*` for power, volume and `select_source`; `remote.send_command` for keys. |
 | `/chore add <title> <who> <every>` | `who` = a person or `both`; `every` = `daily`, `weekly:<day>`, `every:<n>d`, or `once:<YYYY-MM-DD>`. |
 | `/chore list [who]` | Due and overdue chores, grouped by person. |
+| `/chore upcoming [who] [days]` | The next occurrence of each chore due after today, within `days` (default 14), grouped by person. |
 | `/chore done <chore>` | Marks done, logs who did it and when, schedules the next due date. Autocomplete. |
 | `/chore remove <chore>` | Deletes it after a confirm button. |
 | `/chore stats` | Done counts per person for the last 7 and 30 days (lighthearted, no scoring). |

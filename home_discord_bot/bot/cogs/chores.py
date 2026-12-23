@@ -170,6 +170,26 @@ class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track 
         if not rows:
             await interaction.followup.send("No chores are due.", ephemeral=True)
             return
+        await self._send_chores(interaction, rows)
+
+    @app_commands.command(description="List chores coming up after today by assignee")
+    @app_commands.describe(days="How many days ahead to look (default 14)")
+    @app_commands.autocomplete(who=_people)
+    async def upcoming(
+        self, interaction: discord.Interaction, who: str | None = None, days: app_commands.Range[int, 1, 365] = 14,
+    ) -> None:
+        assignee = self._assignee(who) if who is not None else None
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        today = self.today()
+        through = (today + timedelta(days=days)).isoformat()
+        rows = [row for row in await self.bot.store.list_due(through, assignee) if row["next_due"] > today.isoformat()]
+        if not rows:
+            period = "day" if days == 1 else f"{days} days"
+            await interaction.followup.send(f"No chores are coming up in the next {period}.", ephemeral=True)
+            return
+        await self._send_chores(interaction, rows)
+
+    async def _send_chores(self, interaction: discord.Interaction, rows: list[dict]) -> None:
         groups: dict[str, list[str]] = {}
         for row in rows:
             groups.setdefault(row["assignee"], []).append(chore_line(row))
