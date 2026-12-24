@@ -49,4 +49,4 @@ BOT_OPTIONS_FILE=../local_options.json BOT_DB_PATH=../dev.db ../.venv/bin/python
 - Run `/tv power` and verify the Roku and the reported power state. Try `volume`, `app`, and `key` if the Roku supports them.
 - Add a daily chore, confirm it appears in `/chore list`, and complete it using `/chore done`. Check `/chore stats`.
 - Check that the digest mentions the assignee and that **Done** works. Restart the app and confirm the digest does not repeat that day.
-- Try a slash command and a reminder button from an account outside `allowed_user_ids`. Check that Discord shows a private denial. With a development HA endpoint unavailable, check that a device command returns a private error and the bot keeps running.
+- Try a slash command and a reminder button from an account outside the household. Check that Discord shows a private denial. With a development HA endpoint unavailable, check that a device command returns a private error and the bot keeps running.
