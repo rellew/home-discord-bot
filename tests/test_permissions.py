@@ -36,7 +36,8 @@ async def test_discord_interaction_gate():
     interaction.user.id = 7
     assert not await bot.check_access(interaction)
     interaction.response.send_message.assert_awaited_once_with(
-        "Sorry, you're not allowed to use this bot.", ephemeral=True,
+        "Only people who live here can use this bot. Someone who does can add you with /household add.",
+        ephemeral=True,
     )
 
     interaction.type = discord.InteractionType.autocomplete

@@ -20,12 +20,18 @@ curl -fsSLO https://raw.githubusercontent.com/rellew/home-discord-bot/main/deplo
 sudo bash install.sh
 ```
 
-It asks for the token, gives you a link to add the bot to your server, and lets you pick the channel and people from
-lists. Run it again to update; settings and chores are kept. Use `sudo bash install.sh --setup` to change settings or
-connect Home Assistant. The bot can make its own Home category with #start-here, #chores and #house: say yes during
-setup, or run `sudo bash install.sh --channels` later. That needs the Manage Channels permission, which you can remove
-from the bot's role afterwards. Everything lives in `/opt/home-bot`. Back up its `config` and `data` folders, and keep `config`
-private because it holds the tokens.
+It asks for the token and, if the bot isn't in your server yet, shows a link to press Authorize on. The bot does the
+rest itself: it makes a private Home category with #start-here, #chores and #house, adds the server's owner (and the
+other person, in a server of two), and posts how to use it. Everything after that happens in Discord: `/household`
+changes who can use the bot, and `/reminder` changes the reminder time.
+
+Run the installer again to update. Chores and settings are kept. `sudo bash install.sh --home-assistant` connects lights,
+plugs and the TV, and `--token` replaces the token. Everything lives in `/opt/home-bot`. Back up its `config` and `data`
+folders, and keep `config` private because it holds the tokens.
+
+The bot asks for Manage Channels to make its channels, and Manage Roles because Discord requires it to let another
+person into a private channel. To see who is in the server, it switches on the member list for its own application for a
+moment, then switches it back.
 
 `/opt/home-bot/feed/home.json` is a snapshot of chores and device states, rewritten every 30 seconds, for a local
 dashboard to read. It holds no tokens. Run only one copy of the bot per token.

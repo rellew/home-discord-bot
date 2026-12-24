@@ -6,6 +6,8 @@ services:
       network: host   # building needs the internet, and some machines give containers no working DNS
       dockerfile: deploy/Dockerfile
     container_name: home-bot
+    environment:
+      BOT_TIMEZONE: "${BOT_TIMEZONE:-UTC}"
     restart: unless-stopped
     user: "1000:1000"
     read_only: true

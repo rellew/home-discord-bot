@@ -7,14 +7,15 @@ import aiohttp
 import discord
 
 from .app import HomeBot
-from .config import Config, ConfigError, load_config
+from .config import ConfigError, load_config
 
 log = logging.getLogger(__name__)
 
 
-async def run(config: Config) -> None:
+async def run() -> None:
     delay = 2
     while True:
+        config = load_config()  # each time, because the bot saves what it learns
         try:
             async with HomeBot(config) as bot:
                 await bot.start(config.discord_token, reconnect=True)
@@ -34,7 +35,7 @@ def main() -> None:
         level=logging.INFO, stream=sys.stdout, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     try:
-        asyncio.run(run(load_config()))
+        asyncio.run(run())
     except ConfigError as error:
         raise SystemExit(str(error)) from None
     except discord.LoginFailure:

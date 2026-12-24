@@ -22,7 +22,6 @@ class FeedCog(commands.Cog):
     def __init__(self, bot: HomeBot) -> None:
         self.bot = bot
         self.path = Path(bot.config.feed_path)
-        self.zone = ZoneInfo(bot.config.timezone)
 
     async def cog_load(self) -> None:
         self.write.start()
@@ -33,7 +32,7 @@ class FeedCog(commands.Cog):
     async def snapshot(self) -> dict:
         config = self.bot.config
         now = datetime.now(UTC)
-        today = now.astimezone(self.zone).date()
+        today = now.astimezone(ZoneInfo(config.timezone)).date()
         names = {person.discord_user_id: person.name for person in config.people}
         rows = await self.bot.store.list_due((today + timedelta(days=DAYS_AHEAD)).isoformat())
         feed = {
