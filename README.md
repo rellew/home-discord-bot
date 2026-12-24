@@ -22,7 +22,9 @@ sudo bash install.sh
 
 It asks for the token, gives you a link to add the bot to your server, and lets you pick the channel and people from
 lists. Run it again to update; settings and chores are kept. Use `sudo bash install.sh --setup` to change settings or
-connect Home Assistant. Everything lives in `/opt/home-bot`. Back up its `config` and `data` folders, and keep `config`
+connect Home Assistant. The bot can make its own Home category with #start-here, #chores and #house: say yes during
+setup, or run `sudo bash install.sh --channels` later. That needs the Manage Channels permission, which you can remove
+from the bot's role afterwards. Everything lives in `/opt/home-bot`. Back up its `config` and `data` folders, and keep `config`
 private because it holds the tokens.
 
 `/opt/home-bot/feed/home.json` is a snapshot of chores and device states, rewritten every 30 seconds, for a local

@@ -2,6 +2,7 @@
 # Installs or updates the bot on a Docker machine, in /opt/home-bot. It opens no ports.
 #   sudo bash install.sh           install, or update and keep your settings and chores
 #   sudo bash install.sh --setup   change the settings, such as adding Home Assistant
+#   sudo bash install.sh --channels   have the bot make its own channels
 set -euo pipefail
 REPO=rellew/home-discord-bot; REF=${REF:-main}; DIR=/opt/home-bot
 stop() { echo; echo "STOPPED: $*"; exit 1; }
@@ -19,11 +20,22 @@ chmod 755 "$new"; rm -rf "$DIR/src"; mv "$new" "$DIR/src"
 cp "$DIR/src/deploy/compose.yaml" "$DIR/compose.yaml"
 chown 1000:1000 "$DIR"/{config,data,feed}; chmod 700 "$DIR"/{config,data}; chmod 755 "$DIR" "$DIR/feed"
 cd "$DIR"
-docker compose build --quiet || stop "the build failed. Send Claude the lines above."
+rm -f compose.override.yaml
+if ! docker compose --progress plain build >build.log 2>&1; then tail -n 40 build.log; stop "the build failed. Send Claude the lines above."; fi
+
+# Containers can be cut off from DNS when this machine also runs AdGuard Home or Tailscale. Use public DNS if so.
+online() { docker compose run --rm --no-deps -T home-bot python -c 'import socket; socket.create_connection(("discord.com", 443), 10)' </dev/null >net.log 2>&1; }
+if ! online; then
+  echo "The bot can't look up Discord through this machine's DNS, so I'm trying public DNS."
+  printf 'services:\n  home-bot:\n    dns: [1.1.1.1, 8.8.8.8]\n' > compose.override.yaml
+  online || { tail -n 3 net.log; echo "This machine's DNS settings:"; cat /etc/resolv.conf; stop "the bot is built, but it can't reach Discord from this machine. Send Claude the lines above."; }
+fi
 
 echo "2 of 3: settings"
 if [ "${1:-}" = --setup ] || [ ! -s config/options.json ]; then
   docker compose run --rm --no-deps home-bot python -m bot.setup </dev/tty || stop "setup didn't finish. Run this again when you're ready."
+elif [ "${1:-}" = --channels ]; then
+  docker compose run --rm --no-deps home-bot python -m bot.setup channels </dev/tty || stop "the channels weren't finished. Run this again when you're ready."
 else echo "Keeping your settings. To change them, add --setup."
 fi
 

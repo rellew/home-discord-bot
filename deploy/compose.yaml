@@ -3,6 +3,7 @@ services:
     image: home-discord-bot:local
     build:
       context: ./src
+      network: host   # building needs the internet, and some machines give containers no working DNS
       dockerfile: deploy/Dockerfile
     container_name: home-bot
     restart: unless-stopped

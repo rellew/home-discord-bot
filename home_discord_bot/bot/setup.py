@@ -1,5 +1,7 @@
 """Guided setup for python -m bot.setup. Asks for keys, checks them, and writes the options file.
 
+python -m bot.setup channels only makes the bot's channels, for a bot that is already set up.
+
 Everything typed here goes only to Discord, to Home Assistant, and to the options file.
 """
 from __future__ import annotations
@@ -8,6 +10,7 @@ import getpass
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,6 +20,20 @@ from zoneinfo import ZoneInfo
 DISCORD = "https://discord.com/api/v10"
 # View Channel, Send Messages, Embed Links, Read Message History
 PERMISSIONS = 1024 | 2048 | 16384 | 65536
+MANAGE_CHANNELS = 16
+
+CATEGORY = "Home"
+CHANNELS = (
+    ("start-here", "How to use the home bot"),
+    ("chores", "The daily chore reminder posts here"),
+    ("house", "Everything else about the house, and a place to use the bot's commands"),
+)
+WELCOME = """**Welcome to the home bot**
+Type `/` in any channel and pick a command. Only you see the replies.
+
+- **#chores** gets one reminder a day. Press **Done** when you've finished a chore.
+- `/chore add` adds a chore, and `/chore list` shows what's due.
+- `/help` shows everything the bot can do."""
 
 
 class ApiError(Exception):
@@ -78,9 +95,15 @@ def pick_token(saved: str) -> tuple[str, dict]:
                 print(f"  Couldn't check it with Discord ({error}). Try again.")
 
 
-def pick_server(auth: str, app: dict) -> str:
-    link = f"https://discord.com/oauth2/authorize?client_id={app['id']}&scope=bot+applications.commands"
-    print(f"\nOpen this link, choose your home server and press Authorize:\n\n  {link}&permissions={PERMISSIONS}\n")
+def invite(app: dict, permissions: int) -> str:
+    return (
+        f"https://discord.com/oauth2/authorize?client_id={app['id']}"
+        f"&scope=bot+applications.commands&permissions={permissions}"
+    )
+
+
+def pick_server(auth: str, app: dict, permissions: int) -> str:
+    print(f"\nOpen this link, choose your home server and press Authorize:\n\n  {invite(app, permissions)}\n")
     while True:
         input("Press Enter once the bot is in your server (or if it already is). ")
         guilds = request(f"{DISCORD}/users/@me/guilds", auth)
@@ -90,6 +113,54 @@ def pick_server(auth: str, app: dict) -> str:
         if guilds:
             return pick("Which server", [(guild["name"], guild["id"]) for guild in guilds])
         print("  The bot isn't in any server yet.")
+
+
+def make_channels(auth: str, app: dict, guild: str, people: list[dict]) -> str | None:
+    """Create the category and channels that don't exist yet. Return the reminder channel, or None if skipped."""
+    names = ", ".join(f"#{name}" for name, _ in CHANNELS)
+    print(f"\nI'll make a {CATEGORY} category with {names}. Your other channels stay as they are.")
+    overwrites = []
+    if yes("Hide these channels from everyone except the people who use the bot"):
+        allow = str(PERMISSIONS)
+        members = [request(f"{DISCORD}/users/@me", auth)["id"], *(person["discord_user_id"] for person in people)]
+        overwrites = [{"id": guild, "type": 0, "deny": "1024"}]
+        overwrites += [{"id": member, "type": 1, "allow": allow} for member in members]
+
+    while True:
+        try:
+            return _make_channels(auth, guild, overwrites)
+        except ApiError as error:
+            if error.status != 403:
+                raise
+        print("\nThe bot isn't allowed to make channels yet. Open this link, choose the same server,")
+        print("and press Authorize:")
+        print(f"\n  {invite(app, PERMISSIONS | MANAGE_CHANNELS)}\n")
+        if not yes("Type y once that's done, or press Enter to skip making channels"):
+            return None
+
+
+def _make_channels(auth: str, guild: str, overwrites: list[dict]) -> str:
+    url = f"{DISCORD}/guilds/{guild}/channels"
+    existing = request(url, auth)
+
+    def ensure(name: str, kind: int, parent: str | None = None, topic: str | None = None) -> tuple[str, bool]:
+        for channel in existing:
+            same = channel["name"].casefold() == name.casefold() and channel["type"] == kind
+            if same and channel.get("parent_id") == parent:
+                return channel["id"], False
+        body = {"name": name, "type": kind, "permission_overwrites": overwrites}
+        if parent:
+            body |= {"parent_id": parent, "topic": topic}
+        return request(url, auth, body)["id"], True
+
+    category, _ = ensure(CATEGORY, 4)
+    ids = {}
+    for name, topic in CHANNELS:
+        ids[name], created = ensure(name, 0, category, topic)
+        print(f"  #{name} {'is ready' if created else 'was already there, so I left it alone'}.")
+        if created and name == "start-here":
+            request(f"{DISCORD}/channels/{ids[name]}/messages", auth, {"content": WELCOME})
+    return ids["chores"]
 
 
 def pick_channel(auth: str, guild: str) -> str:
@@ -203,20 +274,7 @@ def pick_home(options: dict) -> None:
             options["tv_remote"] = pick("Which is its remote", [*remotes, ("None", "")])
 
 
-def main() -> None:
-    path = Path(os.environ.get("BOT_OPTIONS_FILE", "local_options.json"))
-    options = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    token, app = pick_token(options.get("discord_token", ""))
-    auth = f"Bot {token}"
-    guild = pick_server(auth, app)
-    channel = pick_channel(auth, guild)
-    people = pick_people(auth, guild)
-    options.update(
-        discord_token=token, guild_id=guild, home_channel_id=channel, people=people,
-        allowed_user_ids=[person["discord_user_id"] for person in people],
-    )
-    pick_time(options)
-    pick_home(options)
+def save(path: Path, options: dict) -> None:
     temporary = path.with_suffix(".tmp")
     temporary.unlink(missing_ok=True)
     with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as file:
@@ -225,9 +283,34 @@ def main() -> None:
     print("\nSaved.")
 
 
+def main(only_channels: bool = False) -> None:
+    path = Path(os.environ.get("BOT_OPTIONS_FILE", "local_options.json"))
+    options = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if only_channels and options:
+        auth = f"Bot {options['discord_token']}"
+        app = request(f"{DISCORD}/applications/@me", auth)
+        if channel := make_channels(auth, app, options["guild_id"], options["people"]):
+            options["home_channel_id"] = channel
+            save(path, options)
+        return
+    token, app = pick_token(options.get("discord_token", ""))
+    auth = f"Bot {token}"
+    make = yes("\nShould the bot make its own channels? If not, you'll pick one you already have")
+    guild = pick_server(auth, app, PERMISSIONS | (MANAGE_CHANNELS if make else 0))
+    people = pick_people(auth, guild)
+    channel = (make_channels(auth, app, guild, people) if make else None) or pick_channel(auth, guild)
+    options.update(
+        discord_token=token, guild_id=guild, home_channel_id=channel, people=people,
+        allowed_user_ids=[person["discord_user_id"] for person in people],
+    )
+    pick_time(options)
+    pick_home(options)
+    save(path, options)
+
+
 if __name__ == "__main__":
     try:
-        main()
+        main(only_channels=sys.argv[1:] == ["channels"])
     except (KeyboardInterrupt, EOFError):
         raise SystemExit("\nStopped. Nothing was saved.") from None
     except ApiError as error:
