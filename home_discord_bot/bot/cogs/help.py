@@ -15,6 +15,10 @@ CHORES = """**Chores**
 `/chore remove`: delete one, after you confirm
 `/chore stats`: how many each of you has done"""
 
+SETTINGS = """**Settings**
+`/reminder`: change when the daily reminder posts
+`/household`: see, add or remove who can use the bot"""
+
 HOUSE = """**House**
 `/home`: what's on right now
 `/on`, `/off`, `/toggle`: pick a light or plug"""
@@ -38,6 +42,7 @@ class HelpCog(commands.Cog):
             parts.append(HOUSE)
             if config.tv_media_player:
                 parts.append(TV)
+        parts.append(SETTINGS)
         parts.append(f"The daily reminder posts at {config.reminder_time}. "
                      "Only you can see the replies to your commands.")
         await interaction.response.send_message("\n\n".join(parts), ephemeral=True)

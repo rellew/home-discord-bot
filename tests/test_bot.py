@@ -29,7 +29,7 @@ async def test_setup_registers_guild_commands(config):
         bot.tree.sync.assert_awaited_once_with(guild=guild)
         assert bot.tree.get_commands() == []
         assert {command.name for command in bot.tree.get_commands(guild=guild)} == {
-            "home", "on", "off", "toggle", "chore", "help",
+            "home", "on", "off", "toggle", "chore", "help", "household", "reminder",
         }
         chores = bot.tree.get_command("chore", guild=guild)
         assert {command.name for command in chores.commands} == {
@@ -40,8 +40,10 @@ async def test_setup_registers_guild_commands(config):
 @pytest.mark.parametrize(
     ("changes", "expected"),
     [
-        ({"ha_token": ""}, {"chore", "help"}),
-        ({"tv_media_player": "media_player.tv"}, {"chore", "help", "home", "on", "off", "toggle", "tv"}),
+        ({"ha_token": ""}, {"chore", "help", "household", "reminder"}),
+        ({"tv_media_player": "media_player.tv"}, {
+            "chore", "help", "household", "reminder", "home", "on", "off", "toggle", "tv",
+        }),
     ],
 )
 async def test_offers_only_commands_that_can_work(config, changes, expected):

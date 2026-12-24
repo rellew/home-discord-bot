@@ -3,8 +3,9 @@
 ## Set up Discord
 
 1. In the [Discord Developer Portal](https://discord.com/developers/applications), create a new application for Home Discord Bot. Open **Bot** and use **Reset Token** to get its token. Save it somewhere private.
-2. Under **Installation**, enable **Guild Install** and configure the `bot` and `applications.commands` scopes. Use the install link to add the bot to the server that hosts NightOwl. Give it **View Channel**, **Send Messages**, **Embed Links**, and **Read Message History** in the channel where it will post reminders. The bot uses slash commands and requires no privileged intents.
-3. In Discord, enable **User Settings → Advanced → Developer Mode**. Right-click the server, the reminder channel, and each household member to copy their IDs. Use the server ID for `guild_id`, the channel ID for `home_channel_id`, and the member IDs for `allowed_user_ids` and `people`.
+2. After you start the app, open its **Log** tab. The first line that says `Waiting to be added to a server` has a link. Open it, choose your server and press **Authorize**.
+
+The bot then makes a private Home category with #start-here, #chores and #house, and adds the server's owner. In a server of two, it adds the other person too. Use `/household` to add or remove people and `/reminder` to change the reminder time. These choices are kept in `/data/house.json` and win over the options below.
 
 ## Set up Home Assistant
 
@@ -16,12 +17,9 @@
 | Option | What to enter |
 | --- | --- |
 | `discord_token` | The bot token from the new Discord application. |
-| `guild_id`, `home_channel_id` | The Discord server and reminder channel IDs. |
-| `allowed_user_ids` | The IDs of everyone permitted to use commands or buttons. |
 | `ha_url`, `ha_token` | The Home Assistant base URL and long-lived access token. Without a token the bot offers chores only. In the app, the default URL is `http://homeassistant:8123`. |
 | `timezone`, `reminder_time` | An IANA time zone such as `America/New_York` and the local digest time in 24-hour `HH:MM` format. |
 | `devices` | A list of friendly `name` and `entity_id` pairs. Use each name once. |
-| `people` | A list of household members with unique `name` values and a `discord_user_id` each. The name `both` is reserved for shared chores. |
 | `tv_media_player`, `tv_remote` | Optional Roku entities, for example `media_player.living_room_roku` and `remote.living_room_roku`. |
 
 Keep both tokens private. For local development, copy `local_options.example.json` to the ignored `local_options.json`, fill it with development values, and point `ha_url` at a Home Assistant instance reachable from your machine. Use a separate development Discord bot and server to avoid overwriting the running bot's command registrations.
@@ -51,4 +49,4 @@ BOT_OPTIONS_FILE=../local_options.json BOT_DB_PATH=../dev.db ../.venv/bin/python
 - Run `/tv power` and verify the Roku and the reported power state. Try `volume`, `app`, and `key` if the Roku supports them.
 - Add a daily chore, confirm it appears in `/chore list`, and complete it using `/chore done`. Check `/chore stats`.
 - Check that the digest mentions the assignee and that **Done** works. Restart the app and confirm the digest does not repeat that day.
-- Try a slash command and a reminder button from an account outside `allowed_user_ids`. Check that Discord shows a private denial. With a development HA endpoint unavailable, check that a device command returns a private error and the bot keeps running.
+- Try a slash command and a reminder button from an account outside the household. Check that Discord shows a private denial. With a development HA endpoint unavailable, check that a device command returns a private error and the bot keeps running.

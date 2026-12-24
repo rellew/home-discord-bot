@@ -83,9 +83,15 @@ class ConfirmRemoval(discord.ui.View):
 class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track household chores"):
     def __init__(self, bot: HomeBot) -> None:
         self.bot = bot
-        self.zone = ZoneInfo(bot.config.timezone)
-        self.reminder_time = time.fromisoformat(bot.config.reminder_time)
         self._digest_day: str | None = None
+
+    @property
+    def zone(self) -> ZoneInfo:
+        return ZoneInfo(self.bot.config.timezone)
+
+    @property
+    def reminder_time(self) -> time:
+        return time.fromisoformat(self.bot.config.reminder_time)
 
     async def cog_load(self) -> None:
         self.bot.add_dynamic_items(ChoreDone)
@@ -270,6 +276,8 @@ class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track 
 
     @tasks.loop(minutes=1)
     async def digest(self) -> None:
+        if self.bot.config.home_channel_id is None:
+            return
         now = datetime.now(self.zone)
         day = now.date().isoformat()
         if self._digest_day == day or now.time() < self.reminder_time:

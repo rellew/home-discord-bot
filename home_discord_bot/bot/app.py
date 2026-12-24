@@ -2,19 +2,20 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict, replace
 
 import aiohttp
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-from .config import Config
+from .config import Config, read_settings, write_settings
 from .ha_client import HAClient, HAError
 from .store import ChoreStore
 
 log = logging.getLogger(__name__)
 
-CORE_COGS = ("bot.cogs.chores", "bot.cogs.help")
+CORE_COGS = ("bot.house", "bot.cogs.chores", "bot.cogs.help")
 HA_COGS = ("bot.cogs.devices", "bot.cogs.status")
 TV_COG = "bot.cogs.tv"
 FEED_COG = "bot.cogs.feed"
@@ -63,7 +64,10 @@ class HomeBot(commands.Bot):
         if interaction.type is discord.InteractionType.autocomplete:
             await interaction.response.autocomplete([])
         else:
-            await interaction.response.send_message("Sorry, you're not allowed to use this bot.", ephemeral=True)
+            await interaction.response.send_message(
+                "Only people who live here can use this bot. Someone who does can add you with /household add.",
+                ephemeral=True,
+            )
         return False
 
     async def setup_hook(self) -> None:
@@ -72,11 +76,30 @@ class HomeBot(commands.Bot):
         await self.store.init()
         for cog in cogs_for(self.config):
             await self.load_extension(cog)
+        if self.config.guild_id is not None:
+            await self.sync_commands()
+
+    async def sync_commands(self) -> None:
         guild = discord.Object(id=self.config.guild_id)
         self.tree.copy_global_to(guild=guild)
         self.tree.clear_commands(guild=None)
         await self.tree.sync(guild=guild)
         log.info("Slash commands synced to guild %s", self.config.guild_id)
+
+    def remember(self, **changes) -> None:
+        """Change settings now and keep them across restarts. The household decides who is allowed."""
+        if "people" in changes:
+            changes["people"] = tuple(changes["people"])
+            changes["allowed_user_ids"] = frozenset(person.discord_user_id for person in changes["people"])
+        settings = read_settings(self.config.db_path)
+        for key, value in changes.items():
+            if key == "people":
+                value = [asdict(person) for person in value]
+            elif key == "allowed_user_ids":
+                value = sorted(value)
+            settings[key] = value
+        write_settings(self.config.db_path, settings)
+        self.config = replace(self.config, **changes)
 
     async def close(self) -> None:
         try:

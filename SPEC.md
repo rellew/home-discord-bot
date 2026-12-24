@@ -13,7 +13,7 @@
 
 ## Configuration (app options, see `config.yaml`)
 
-`discord_token`, `guild_id`, `home_channel_id`, `allowed_user_ids` (list), `ha_url`, `ha_token`, `timezone` (IANA name, e.g. `America/New_York`; default `UTC`, set it on install), `devices` (list of `{name, entity_id}` friendly aliases), `people` (list of `{name, discord_user_id}`), `reminder_time` (HH:MM, daily chore digest).
+`discord_token`, `ha_url`, `ha_token`, `timezone` (IANA name, e.g. `America/New_York`; default `UTC`, set it on install), `devices` (list of `{name, entity_id}` friendly aliases), `reminder_time` (HH:MM, daily chore digest).
 
 ## Commands (slash commands, registered to `guild_id` only)
 
@@ -32,11 +32,13 @@
 
 **Dashboard feed.** When `BOT_FEED_PATH` is set, the bot rewrites that JSON file every 30 s with chores due within 14 days, the last 10 completions and device states. One way, no tokens.
 
+**Self-setup.** With only a token, the bot adopts the first server it is in, adds the owner (and the other person in a server of two, never a guess in a larger one), makes a private Home category with `#start-here`, `#chores` and `#house`, and posts instructions with a people picker. If it lacks permission it posts one Authorize button and carries on after the click. `/household add|remove|show` and `/reminder <time> [timezone]` change settings from Discord. Settings live in `house.json` next to the database.
+
 **Reminders.** A background task posts a daily digest at `reminder_time` in `home_channel_id`: due-today and overdue chores, @-mentioning the assignee. Overdue chores get one nudge per day, no more. The digest has a **Done** button per chore.
 
 ## Rules
 
-1. Only users in `allowed_user_ids` can run commands; everyone else gets an ephemeral "not allowed" reply.
+1. Only people in the household can run commands; everyone else gets an ephemeral "not allowed" reply.
 2. Every device command replies within 3 s (defer if needed) and confirms the new state read back from HA.
 3. If HA is unreachable, reply with a clear ephemeral error; never crash the bot. Retry the Discord connection with backoff.
 4. Log to stdout (HA shows it in the app log). Never log tokens.
