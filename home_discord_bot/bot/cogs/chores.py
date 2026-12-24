@@ -11,7 +11,7 @@ from discord import app_commands
 from discord.ext import commands, tasks
 
 from ..app import HomeBot, UserError
-from ..schedule import first_due, next_due, parse_every
+from ..schedule import first_due, next_due, parse_every, suggest_every
 
 log = logging.getLogger(__name__)
 
@@ -115,6 +115,13 @@ class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track 
             app_commands.Choice(name=name, value=name) for name in names if current.casefold() in name.casefold()
         ][:25]
 
+    async def _every(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
+        if not self.bot.allows(interaction):
+            return []
+        return [
+            app_commands.Choice(name=label, value=rule) for label, rule in suggest_every(current, self.today())
+        ][:25]
+
     async def _choices(
         self, interaction: discord.Interaction, current: str, *, include_done: bool = False,
     ) -> list[app_commands.Choice[str]]:
@@ -142,7 +149,11 @@ class ChoresCog(commands.GroupCog, group_name="chore", group_description="Track 
         return row
 
     @app_commands.command(description="Add a one-time or recurring chore")
-    @app_commands.autocomplete(who=_people)
+    @app_commands.describe(
+        title="What needs doing", who="Who does it",
+        every="How often. Pick one, or type a number of days or a date like 2027-01-31",
+    )
+    @app_commands.autocomplete(who=_people, every=_every)
     async def add(self, interaction: discord.Interaction, title: str, who: str, every: str) -> None:
         title = " ".join(title.split())
         if not 1 <= len(title) <= 100:

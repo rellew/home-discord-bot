@@ -18,7 +18,7 @@
 | `discord_token` | The bot token from the new Discord application. |
 | `guild_id`, `home_channel_id` | The Discord server and reminder channel IDs. |
 | `allowed_user_ids` | The IDs of everyone permitted to use commands or buttons. |
-| `ha_url`, `ha_token` | The Home Assistant base URL and long-lived access token. In the app, the default URL is `http://homeassistant:8123`. |
+| `ha_url`, `ha_token` | The Home Assistant base URL and long-lived access token. Without a token the bot offers chores only. In the app, the default URL is `http://homeassistant:8123`. |
 | `timezone`, `reminder_time` | An IANA time zone such as `America/New_York` and the local digest time in 24-hour `HH:MM` format. |
 | `devices` | A list of friendly `name` and `entity_id` pairs. Use each name once. |
 | `people` | A list of household members with unique `name` values and a `discord_user_id` each. The name `both` is reserved for shared chores. |
@@ -37,7 +37,8 @@ BOT_OPTIONS_FILE=../local_options.json BOT_DB_PATH=../dev.db ../.venv/bin/python
 
 ## Chores and reminders
 
-- `/chore add` accepts `daily`, `weekly:mon` through `weekly:sun`, `every:3d` (replace 3 with a positive number of days), or `once:YYYY-MM-DD`.
+- `/help` shows the commands this installation offers. Device and TV commands appear only when `ha_token` is set (and `tv_media_player`, for the TV).
+- `/chore add` suggests how often as you type, and accepts `daily`, `weekly:mon` through `weekly:sun`, `every:3d` (replace 3 with a positive number of days), or `once:YYYY-MM-DD`.
 - Daily and interval chores are first due today. Weekly chores are first due on the chosen weekday, including today if it matches. You can complete chores early. Recurring chores advance from their scheduled due date to the first later occurrence after today, skipping any missed dates. One-time chores can be completed before or after their due date.
 - At the configured local reminder time, the bot posts due and overdue chores with a **Done** button and mentions for the assignees. If the bot starts after reminder time, it catches up that day if the digest has yet to run. Completed occurrences cannot be completed again from an old button.
 - `/chore list` shows chores due today or overdue. `/chore upcoming` shows the next date of each chore due after today, 14 days ahead by default. Set `days` (1 to 365) to change how far it looks.

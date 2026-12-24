@@ -118,6 +118,18 @@ class ChoreStore:
 
         return await self._run(count)
 
+    async def recent_completions(self, limit: int) -> list[dict]:
+        def select(db: sqlite3.Connection) -> list[dict]:
+            rows = db.execute(
+                """SELECT chores.title, completions.done_by, completions.done_at
+                   FROM completions JOIN chores ON chores.id = completions.chore_id
+                   ORDER BY completions.id DESC LIMIT ?""",
+                (limit,),
+            )
+            return [dict(row) for row in rows]
+
+        return await self._run(select)
+
     async def mark_nudged(self, chore_ids: list[int], day: str) -> None:
         await self._run(lambda db: db.executemany(
             "UPDATE chores SET last_nudged = ? WHERE id = ?",

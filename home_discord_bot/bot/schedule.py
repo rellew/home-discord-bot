@@ -36,6 +36,28 @@ def parse_every(text: str) -> Recurrence:
     raise ValueError("Use daily, weekly:mon (any weekday), every:3d, or once:YYYY-MM-DD.")
 
 
+def suggest_every(text: str, today: date) -> list[tuple[str, str]]:
+    """Readable (label, rule) choices for what someone has typed so far."""
+    typed = text.strip().lower()
+    choices = [("Every day", "daily")]
+    choices += [(f"Every {day:%A}", f"weekly:{WEEKDAYS[day.weekday()]}") for day in (
+        date(2024, 1, 1) + timedelta(days=offset) for offset in range(7)
+    )]
+    choices += [("Every 2 weeks", "every:14d"), ("Every 30 days", "every:30d")]
+    choices += [
+        ("Once, today", f"once:{today}"),
+        ("Once, tomorrow", f"once:{today + timedelta(days=1)}"),
+    ]
+    matches = [choice for choice in choices if typed in choice[0].lower() or choice[1].startswith(typed)]
+    if number := re.fullmatch(r"(?:every )?([1-9][0-9]{0,2})(?: ?d(?:ays?)?)?", typed):
+        matches.insert(0, (f"Every {number[1]} days", f"every:{number[1]}d"))
+    try:
+        matches.insert(0, (f"Once, on {date.fromisoformat(typed)}", f"once:{date.fromisoformat(typed)}"))
+    except ValueError:
+        pass
+    return matches
+
+
 def next_due(rule: Recurrence, due: date, today: date) -> date | None:
     """Advance from due to the first later occurrence strictly after today."""
     if rule.kind == "once":

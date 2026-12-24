@@ -1,0 +1,22 @@
+services:
+  home-bot:
+    image: home-discord-bot:local
+    build:
+      context: ./src
+      dockerfile: deploy/Dockerfile
+    container_name: home-bot
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    pids_limit: 64
+    volumes:
+      - ./config:/config
+      - ./data:/data
+      - ./feed:/feed
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "2" }

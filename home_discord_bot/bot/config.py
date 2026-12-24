@@ -37,6 +37,12 @@ class Config:
     tv_media_player: str | None = None
     tv_remote: str | None = None
     db_path: str = "/data/bot.db"
+    feed_path: str | None = None
+
+    @property
+    def ha_enabled(self) -> bool:
+        """Without a Home Assistant token, the bot offers chores only."""
+        return bool(self.ha_token)
 
     def device(self, name: str) -> Device | None:
         """Case-insensitive alias lookup."""
@@ -127,7 +133,7 @@ def load_config(path: str | None = None) -> Config:
             _id(value, "allowed_user_ids") for value in _items(raw.get("allowed_user_ids"), "allowed_user_ids")
         ),
         ha_url=ha_url,
-        ha_token=_text(raw.get("ha_token"), "ha_token"),
+        ha_token=_text(raw["ha_token"], "ha_token") if raw.get("ha_token") else "",
         timezone=timezone,
         reminder_time=reminder,
         devices=tuple(
@@ -142,4 +148,5 @@ def load_config(path: str | None = None) -> Config:
         if raw.get("tv_media_player") else None,
         tv_remote=_entity(raw["tv_remote"], "tv_remote", "remote") if raw.get("tv_remote") else None,
         db_path=os.environ.get("BOT_DB_PATH") or "/data/bot.db",
+        feed_path=os.environ.get("BOT_FEED_PATH") or None,
     )

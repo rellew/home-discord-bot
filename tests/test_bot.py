@@ -29,12 +29,32 @@ async def test_setup_registers_guild_commands(config):
         bot.tree.sync.assert_awaited_once_with(guild=guild)
         assert bot.tree.get_commands() == []
         assert {command.name for command in bot.tree.get_commands(guild=guild)} == {
-            "home", "on", "off", "toggle", "tv", "chore",
+            "home", "on", "off", "toggle", "chore", "help",
         }
         chores = bot.tree.get_command("chore", guild=guild)
         assert {command.name for command in chores.commands} == {
             "add", "list", "upcoming", "done", "remove", "stats",
         }
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"ha_token": ""}, {"chore", "help"}),
+        ({"tv_media_player": "media_player.tv"}, {"chore", "help", "home", "on", "off", "toggle", "tv"}),
+    ],
+)
+async def test_offers_only_commands_that_can_work(config, changes, expected):
+    async with HomeBot(replace(config, **changes)) as bot:
+        bot.tree.sync = AsyncMock()
+        await bot.setup_hook()
+        assert {c.name for c in bot.tree.get_commands(guild=discord.Object(id=1))} == expected
+        interaction = SimpleNamespace(response=AsyncMock())
+        cog = bot.get_cog("HelpCog")
+        await cog.help.callback(cog, interaction)
+        text = interaction.response.send_message.await_args.args[0]
+        assert ("/tv power" in text) == ("tv" in expected)
+        assert ("/toggle" in text) == ("toggle" in expected)
 
 
 async def test_device_command_calls_ha_and_reports_state(config):
