@@ -14,7 +14,22 @@ from .store import ChoreStore
 
 log = logging.getLogger(__name__)
 
-COGS = ("bot.cogs.devices", "bot.cogs.tv", "bot.cogs.chores", "bot.cogs.status")
+CORE_COGS = ("bot.cogs.chores", "bot.cogs.help")
+HA_COGS = ("bot.cogs.devices", "bot.cogs.status")
+TV_COG = "bot.cogs.tv"
+FEED_COG = "bot.cogs.feed"
+
+
+def cogs_for(config: Config) -> list[str]:
+    """Offer only the commands this installation can carry out."""
+    cogs = [*CORE_COGS]
+    if config.ha_enabled:
+        cogs.extend(HA_COGS)
+        if config.tv_media_player:
+            cogs.append(TV_COG)
+    if config.feed_path:
+        cogs.append(FEED_COG)
+    return cogs
 
 
 class UserError(Exception):
@@ -55,7 +70,7 @@ class HomeBot(commands.Bot):
         self.http_session = aiohttp.ClientSession()
         self.ha = HAClient(self.config.ha_url, self.config.ha_token, self.http_session)
         await self.store.init()
-        for cog in COGS:
+        for cog in cogs_for(self.config):
             await self.load_extension(cog)
         guild = discord.Object(id=self.config.guild_id)
         self.tree.copy_global_to(guild=guild)

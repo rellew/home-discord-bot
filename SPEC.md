@@ -1,6 +1,6 @@
 # Home Discord Bot: spec
 
-**Goal.** A small Discord bot that lets the two people in the house (Kile and partner) run the house and track chores from Discord. It runs as a Home Assistant app (formerly called an add-on) on the always-on box and posts in the same Discord server NightOwl already uses.
+**Goal.** A small Discord bot that lets the two people in the house (Kile and partner) run the house and track chores from Discord. It runs in Docker (`deploy/`) or as a Home Assistant app (formerly called an add-on) on the always-on box and posts in the same Discord server NightOwl already uses.
 
 ## Environment
 
@@ -19,6 +19,7 @@
 
 | Command | What it does |
 |---|---|
+| `/help` | Short guide to the commands this installation offers. Without `ha_token`, only chores are offered. |
 | `/home` | Embed with the state of every configured device (on/off, TV power and app) plus HA uptime. |
 | `/on <device>`, `/off <device>`, `/toggle <device>` | Calls `homeassistant.turn_on/off/toggle` on the alias's entity. Autocomplete from `devices`. Works for Tuya plugs and the BlissLights projector. |
 | `/tv power` · `/tv volume up|down|mute` · `/tv app <name>` · `/tv key <home|back|play|...>` | Roku TV via HA: `media_player.*` for power, volume and `select_source`; `remote.send_command` for keys. |
@@ -28,6 +29,8 @@
 | `/chore done <chore>` | Marks done, logs who did it and when, schedules the next due date. Autocomplete. |
 | `/chore remove <chore>` | Deletes it after a confirm button. |
 | `/chore stats` | Done counts per person for the last 7 and 30 days (lighthearted, no scoring). |
+
+**Dashboard feed.** When `BOT_FEED_PATH` is set, the bot rewrites that JSON file every 30 s with chores due within 14 days, the last 10 completions and device states. One way, no tokens.
 
 **Reminders.** A background task posts a daily digest at `reminder_time` in `home_channel_id`: due-today and overdue chores, @-mentioning the assignee. Overdue chores get one nudge per day, no more. The digest has a **Done** button per chore.
 

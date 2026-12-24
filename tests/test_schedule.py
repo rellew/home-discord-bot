@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from bot.schedule import first_due, next_due, parse_every
+from bot.schedule import first_due, next_due, parse_every, suggest_every
 
 
 @pytest.mark.parametrize("text", ["daily", "weekly:mon", "every:3d", "once:2026-12-24"])
@@ -84,3 +84,22 @@ def test_daily_recurrence_uses_local_calendar_across_dst(completed, expected, ho
 )
 def test_first_due(rule, expected):
     assert first_due(parse_every(rule), date(2026, 12, 7)) == expected
+
+
+@pytest.mark.parametrize(
+    ("typed", "first"),
+    [
+        ("", ("Every day", "daily")),
+        ("thu", ("Every Thursday", "weekly:thu")),
+        ("5", ("Every 5 days", "every:5d")),
+        ("every 5 days", ("Every 5 days", "every:5d")),
+        ("tomorrow", ("Once, tomorrow", "once:2027-01-01")),
+        ("2027-02-03", ("Once, on 2027-02-03", "once:2027-02-03")),
+        ("weekly:mon", ("Every Monday", "weekly:mon")),
+    ],
+)
+def test_suggestions_are_valid_rules(typed, first):
+    choices = suggest_every(typed, date(2026, 12, 31))
+    assert choices[0] == first
+    for _, rule in choices:
+        parse_every(rule)
